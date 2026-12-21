@@ -1,9 +1,10 @@
 from configparser import ConfigParser, NoOptionError, NoSectionError
 from datetime import datetime,timedelta
 from colorama import Fore,init,Style
-from random import shuffle, randint
+from random import shuffle,uniform,randint
 from logger import setup_logger
 from discord.ext import tasks
+from bypass_bot import alive
 from pathlib import Path
 import platform
 import logging
@@ -12,6 +13,7 @@ import asyncio
 import time
 import sys
 import os
+import re
 
 setup_logger(__name__)
 logger = logging.getLogger(__name__)
@@ -19,7 +21,7 @@ logger = logging.getLogger(__name__)
 letters = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z']
 
 getDatetime = lambda: f"{Fore.LIGHTBLACK_EX}[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{Style.RESET_ALL}"
-getRandomCounter = lambda: randint(1, 3)
+getRandomCounter = lambda: uniform(15, 125)
 clearConsole = lambda command : os.system(command)
 
 sections = ["# DO NOT SHARE THIS FILE WITH ANYONE AS IT CONTAINS YOUR DISCORD TOKEN WHICH CAN BE USED TO LOG INTO YOUR ACCOUNT! #", "Discord", "OS"]
@@ -34,6 +36,7 @@ config_path = config_folder_path / "main.cfg"
 
 collect_timer = datetime.now().timestamp()
 work_timer = datetime.now().timestamp()
+work2_timer = datetime.now().timestamp()
 
 def restartBot(timing = 0):
     if timing > 0: 
@@ -91,7 +94,7 @@ async def getCurrentBalance():
         getChannelID("Your Channel ID is unavailable, please enter new Channel ID")
     except NoOptionError:
         getChannelID("Failed to get option 'Channel ID'")
-    await asyncio.sleep(1)
+    await asyncio.sleep(uniform(2.5, 5.5))
     
     channel_history = await getHistoryChannel()
     
@@ -102,7 +105,7 @@ async def getCurrentBalance():
         logger.debug(textbal)
         logger.info("Balance:")
         for field in channel_history.embeds[0].fields:
-            logger.info(f"{field.name} {field.value[27:]}")
+            logger.info(f"{field.name} {field.value.split(">")[-1]}")
         logger.debug(textbal)
 
 async def antiSpamWithLetter(channel):
@@ -110,7 +113,7 @@ async def antiSpamWithLetter(channel):
     random_letter = letters[randint(0,25)]
     temp_letter = await channel.send(random_letter)
     logger.debug(f"random letter('{random_letter}') send")
-    await asyncio.sleep(1.5)
+    await asyncio.sleep(uniform(2, 4.5))
     await temp_letter.delete()
     logger.debug(f"random letter('{random_letter}') was deleted")
 
@@ -123,7 +126,7 @@ async def on_ready():
 
 @tasks.loop(hours=0, minutes=0, seconds=5)
 async def collects_commands():
-    global collect_timer, work_timer
+    global collect_timer, work_timer, work2_timer
     collects_commands.change_interval(hours=0, minutes=0, seconds=5)
     target_channel_id = config_parser.get("Discord","target_channel_id")
     try:
@@ -141,14 +144,14 @@ async def collects_commands():
                 await channel.send('+collect')
                 logger.debug("'+collect' send")
                 
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(uniform(3, 6.5))
                 
                 collect_timer = await getTime(await getLastMessage(), "Collect")
                 
                 if collect_timer is not None and collect_timer >= current_date:
                     break
                 
-            await asyncio.sleep(1.5)
+            await asyncio.sleep(uniform(3, 6.5))
 
             while not work_timer or work_timer < current_date:
                 await antiSpamWithLetter(channel)
@@ -156,11 +159,26 @@ async def collects_commands():
                 await channel.send('+work')
                 logger.debug("'+work' send")
                 
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(uniform(3, 6.5))
                 
-                work_timer = await getTime(await getLastMessage(), "Work")
+                work_timer = await getTime(await getLastMessage(), "+Work")
                 
                 if work_timer is not None and work_timer >= current_date:
+                    break
+                
+            await asyncio.sleep(uniform(3, 6.5))
+
+            while not work2_timer or work2_timer < current_date:
+                await antiSpamWithLetter(channel)
+
+                await channel.send('!work')
+                logger.debug("'!work' send")
+                
+                await asyncio.sleep(uniform(3, 6.5))
+                
+                work2_timer = await getTime(await getLastMessage(), "!Work")
+                
+                if work2_timer is not None and work2_timer >= current_date:
                     break
         
         except Exception as error:
@@ -179,7 +197,8 @@ async def getLastMessage():
     if channel_history.embeds:
         channel_last_message = channel_history.embeds[0].description
     else:
-        channel_last_message = channel_history.content
+        re_search = re.search(r"<t:(\d+):R>", str(channel_history.components))
+        channel_last_message = re_search[0]
         
     return channel_last_message
     
@@ -277,6 +296,25 @@ def getClearCommand():
     return current_os
 
 def startBot():
+    try:
+        if config_parser.get("Bypass", "Render").lower() == "y":
+            alive()
+    except (EOFError, NoOptionError, NoSectionError):
+        logger.critical("Keyboard not found!")
+        logger.info("Checking .env file to get Bypass(Render) status...")
+        bypass_render_status = os.getenv("BYPASS_RENDER")
+        if not bypass_render_status:
+            logger.critical("Failed to get Bypass(Render) status from .env file!")
+        elif bypass_render_status.lower() == "y":
+            alive()
+    except Exception as error:
+        logger.error(f"Unknown error: {error}", exc_info=True)
+    except NoSectionError:
+        #add check for sections
+        pass
+    except NoOptionError:
+        #add check for option
+        pass
     while True:
         createConfigFile()
         getClearCommand()
