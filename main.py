@@ -44,6 +44,8 @@ def restartBot(timing = 0):
     else:
         logger.info(f"Restarting bot...")
     time.sleep(timing)
+    if os.getenv("BYPASS_RENDER", "").lower() == "y":
+        sys.exit(1)
     os.execv(sys.executable, [sys.executable] + sys.argv)
 
 def checkSections(sections):
