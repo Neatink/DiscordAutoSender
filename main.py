@@ -66,8 +66,8 @@ def createConfigFile():
         open(config_path, "x")
         checkSections(sections)
         logger.info(f"Successfully created config file ({config_path})")
-        getDiscordToken()
-        getChannelID()
+        getDiscordToken(restart=False)
+        getChannelID(restart=False)
     except FileExistsError:
         config_parser.read(config_path, encoding="utf-8")
         logger.error(f"Config file exists. Loading({config_path})...")
@@ -226,7 +226,7 @@ async def getHistoryChannel():
             else:
                 return None
 
-def getChannelID(error = None):
+def getChannelID(error = None, restart = True):
     clearConsole(getClearCommand())
     if error : logger.error(error)
     while True:
@@ -247,9 +247,11 @@ def getChannelID(error = None):
         else:
             logger.info("Successfully got Channel ID")
             config_save("Discord", "target_channel_id", str(target_channel_id))
-            restartBot()
+            if restart:
+                restartBot()
+            return 
         
-def getDiscordToken(error = None):
+def getDiscordToken(error = None, restart = True):
     clearConsole(getClearCommand())
     if error : logger.error(error)
     while True:
@@ -267,7 +269,9 @@ def getDiscordToken(error = None):
         else:
             logger.info("Successfully got Discord Token")
             config_save("Discord", "discord_token", discord_token)
-            restartBot()
+            if restart:
+                restartBot()
+            return
 
 def getClearCommand():
     def getOS():
@@ -299,6 +303,8 @@ def getClearCommand():
     return current_os
 
 def startBot():
+    createConfigFile()
+    getClearCommand()
     try:
         if config_parser.get("Bypass", "Render").lower() == "y":
             alive()
@@ -319,8 +325,6 @@ def startBot():
         #add check for option
         pass
     while True:
-        createConfigFile()
-        getClearCommand()
         try:
             logging.info("Starting DiscordAutoSender...")
             client.run(config_parser.get("Discord","discord_token"))
