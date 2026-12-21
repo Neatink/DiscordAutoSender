@@ -44,6 +44,8 @@ def restartBot(timing = 0):
     else:
         logger.info(f"Restarting bot...")
     time.sleep(timing)
+    if os.getenv("BYPASS_RENDER").lower() == "y":
+        sys.exit(1)
     os.execv(sys.executable, [sys.executable] + sys.argv)
 
 def checkSections(sections):
@@ -245,7 +247,7 @@ def getChannelID(error = None):
         else:
             logger.info("Successfully got Channel ID")
             config_save("Discord", "target_channel_id", str(target_channel_id))
-            restartBot()
+            return 
         
 def getDiscordToken(error = None):
     clearConsole(getClearCommand())
@@ -265,7 +267,7 @@ def getDiscordToken(error = None):
         else:
             logger.info("Successfully got Discord Token")
             config_save("Discord", "discord_token", discord_token)
-            restartBot()
+            return
 
 def getClearCommand():
     def getOS():
@@ -297,6 +299,8 @@ def getClearCommand():
     return current_os
 
 def startBot():
+    createConfigFile()
+    getClearCommand()
     try:
         if config_parser.get("Bypass", "Render").lower() == "y":
             alive()
@@ -317,8 +321,6 @@ def startBot():
         #add check for option
         pass
     while True:
-        createConfigFile()
-        getClearCommand()
         try:
             logging.info("Starting DiscordAutoSender...")
             client.run(config_parser.get("Discord","discord_token"))
