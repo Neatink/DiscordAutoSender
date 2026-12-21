@@ -44,7 +44,7 @@ def restartBot(timing = 0):
     else:
         logger.info(f"Restarting bot...")
     time.sleep(timing)
-    if os.getenv("BYPASS_RENDER", "").lower() == "y":
+    if os.getenv("BYPASS_RENDER").lower() == "y":
         sys.exit(1)
     os.execv(sys.executable, [sys.executable] + sys.argv)
 
@@ -66,8 +66,8 @@ def createConfigFile():
         open(config_path, "x")
         checkSections(sections)
         logger.info(f"Successfully created config file ({config_path})")
-        getDiscordToken(restart=False)
-        getChannelID(restart=False)
+        getDiscordToken()
+        getChannelID()
     except FileExistsError:
         config_parser.read(config_path, encoding="utf-8")
         logger.error(f"Config file exists. Loading({config_path})...")
@@ -226,7 +226,7 @@ async def getHistoryChannel():
             else:
                 return None
 
-def getChannelID(error = None, restart = True):
+def getChannelID(error = None):
     clearConsole(getClearCommand())
     if error : logger.error(error)
     while True:
@@ -247,11 +247,9 @@ def getChannelID(error = None, restart = True):
         else:
             logger.info("Successfully got Channel ID")
             config_save("Discord", "target_channel_id", str(target_channel_id))
-            if restart:
-                restartBot()
             return 
         
-def getDiscordToken(error = None, restart = True):
+def getDiscordToken(error = None):
     clearConsole(getClearCommand())
     if error : logger.error(error)
     while True:
@@ -269,8 +267,6 @@ def getDiscordToken(error = None, restart = True):
         else:
             logger.info("Successfully got Discord Token")
             config_save("Discord", "discord_token", discord_token)
-            if restart:
-                restartBot()
             return
 
 def getClearCommand():
