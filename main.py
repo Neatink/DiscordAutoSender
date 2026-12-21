@@ -195,12 +195,13 @@ async def getLastMessage():
         return None
             
     if channel_history.embeds:
-        channel_last_message = channel_history.embeds[0].description
+        return channel_history.embeds[0].description
     else:
         re_search = re.search(r"<t:(\d+):R>", str(channel_history.components))
-        channel_last_message = re_search[0]
-        
-    return channel_last_message
+        if re_search:
+            return re_search[0]
+        else:
+            return channel_history.content
     
 async def getTime(last_message, text):
     current_time = datetime.now()

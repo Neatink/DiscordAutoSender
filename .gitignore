@@ -2,6 +2,7 @@
 configs/
 logger/
 TEST/
+.vscode/
 __pycache__/
 *.py[cod]
 *$py.class
